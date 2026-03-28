@@ -5,6 +5,24 @@ import os
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from tqdm import tqdm
+import random
+
+class ClueTree:
+    def __init__(self, path, type='internal'):
+        self.path = path
+        self.type = type
+        self.children = []
+
+    def add_child(self, child):
+        self.children.append(child)
+
+    def __repr__(self):
+        return self.path + ' (' + self.type + ')'
+
+def print_clue_tree(node, level=0):
+    print(' |' * level + '>' + str(node))
+    for c in node.children:
+        print_clue_tree(c, level + 1)
 
 def derive_key(password):
     kdf = PBKDF2HMAC(
@@ -22,6 +40,54 @@ def get_child_dirs(room):
             child_dirs.append(os.path.join(root, dir))
     return child_dirs
 
+def random_hash():
+    return '{:08x}'.format(random.getrandbits(32))
+
+def pop_random_item(list):
+    return list.pop(random.randint(0, len(list) - 1))
+
+def make_clue_tree(dirs, num_real_leafs, num_fake_leafs, file_name):
+    nodes = []
+    real_nodes = []
+    fake_nodes = []
+
+    while num_real_leafs > 0 or num_fake_leafs > 0 or len(nodes) > 1:
+        how_many_children = random.randint(1, 4)
+
+        file_path = os.path.join(pop_random_item(dirs), file_name + '_clue_' + random_hash() + '.txt')
+
+        node = ClueTree(file_path, type='internal')
+        random.shuffle(nodes)
+
+        # try taking nodes
+        if len(nodes) > 0:
+            node_count = random.randint(1, min(how_many_children, len(nodes)))
+            for i in range(node_count):
+                node.add_child(nodes.pop(0))
+
+            how_many_children -= node_count
+
+        node_count = random.randint(0, min(how_many_children, num_real_leafs))
+        for i in range(node_count):
+            leaf = ClueTree(pop_random_item(dirs), type='real')
+            node.add_child(leaf)
+            real_nodes.append(leaf)
+
+        num_real_leafs -= node_count
+        how_many_children -= node_count
+
+        node_count = min(how_many_children, num_fake_leafs)
+        for i in range(node_count):
+            leaf = ClueTree(pop_random_item(dirs), type='fake')
+            node.add_child(leaf)
+            fake_nodes.append(leaf)
+
+        num_fake_leafs -= node_count
+        nodes.append(node)
+
+    return nodes[0], real_nodes, fake_nodes
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--encrypt", type=str)
@@ -35,7 +101,17 @@ def main():
     if args.test:
         # list all descendant directories in args.room
         child_dirs = get_child_dirs(args.room)
-        print(child_dirs)
+
+        root, real_nodes, fake_nodes = make_clue_tree(child_dirs, 4, 4, 'test')
+
+        print_clue_tree(root)
+        print('Real nodes:')
+        for node in real_nodes:
+            print(node)
+        print('Fake nodes:')
+        for node in fake_nodes:
+            print(node)
+
         return
 
     if args.file is None:
@@ -45,6 +121,9 @@ def main():
     if args.encrypt:
         key = derive_key(args.encrypt)
         f = Fernet(key)
+
+        file_name = os.path.basename(args.file)
+
         with open(args.file, "rb") as file:
             data = file.read()
             encrypted_data = f.encrypt(data)
