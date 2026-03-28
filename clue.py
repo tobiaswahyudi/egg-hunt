@@ -3,7 +3,7 @@ import random
 from clue_tree import ClueTree, print_clue_tree, clue_list
 from util import pop_random_item, random_hash
 
-from fake_clue import harambe, if_i_had_one
+from fake_clue import make_fake_clue_node_file, FAKE_CLUE_MODES
 
 def get_child_dirs(room):
     child_dirs = []
@@ -87,14 +87,7 @@ def make_real_clue_node_file(node, file_name, index, total):
     with open(file_path, 'w') as file:
         file.write('This is a real clue node. Do not delete this file.')
 
-def make_fake_clue_node_file(node, file_name, total_keys):
-    fake_file_name = file_name + '_key_{}_of_{}.txt'.format(random.randint(1, total_keys), total_keys)
-    file_path = os.path.join(node.path, fake_file_name)
-    node.path = file_path
-    with open(file_path, 'w') as file:
-        file.write('This is a fake clue node. Do not delete this file.')
-
-def generate_clues(room, filename, real_node_count, fake_node_count):
+def generate_clues(room, filename, real_node_count, fake_node_count = FAKE_CLUE_MODES):
     # list all descendant directories in args.room
     child_dirs = get_child_dirs(room)
 
@@ -106,12 +99,14 @@ def generate_clues(room, filename, real_node_count, fake_node_count):
         make_real_clue_node_file(node, 'test', idx, real_node_count)
 
     for idx, node in enumerate(fake_nodes):
-        make_fake_clue_node_file(node, 'test', fake_node_count)
+        make_fake_clue_node_file(node, 'test', idx, fake_node_count)
 
     make_internal_clue_node_file_rec(root)
 
-    # print_clue_tree(root)
+    print_clue_tree(root)
 
-    cleanup_text = '\n'.join(clue_list(root))
-    with open(os.path.join(room, 'demo_cleanup_{}_{}.txt'.format(filename, random_hash())), 'w') as file:
+    cleanup_text = ' '.join(clue_list(root))
+    file_name = os.path.join(room, 'demo_cleanup_{}_{}.txt'.format(filename, random_hash()))
+    cleanup_text += ' ' + file_name
+    with open(file_name, 'w') as file:
         file.write(cleanup_text)

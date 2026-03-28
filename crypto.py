@@ -14,15 +14,13 @@ def derive_key(password):
     )
     return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
-def encrypt_file(file_name, key):
-    key = derive_key(args.encrypt)
+def encrypt_file(file_name, password):
+    key = derive_key(password)
     f = Fernet(key)
 
-    file_name = os.path.basename(args.file)
-
-    with open(args.file, "rb") as file:
+    with open(file_name, "rb") as file:
         data = file.read()
         encrypted_data = f.encrypt(data)
-        with open(args.file + '.hostage', "wb") as file:
+        with open(file_name + '.hostage', "wb") as file:
             file.write(encrypted_data)
         print(key)

@@ -1,6 +1,8 @@
 import argparse
 import os
 from fake_clue import harambe
+from crypto import encrypt_file
+from clue import generate_clues
 
 def main():
     parser = argparse.ArgumentParser()
@@ -25,9 +27,8 @@ def main():
         return
 
     if args.encrypt:
-        
-
-        generate_clues(os.path.dirname(args.room), os.path.basename(args.file), 4, 2)
+        encrypt_file(args.file, args.encrypt)
+        generate_clues(args.room, os.path.basename(args.file), 4, 3)
     elif args.decrypt:
         # remove the .hostage extension and add '.freed' to the file name before the extension, but in the same directory
         file_dir = os.path.dirname(args.file)
