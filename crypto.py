@@ -24,3 +24,19 @@ def encrypt_file(file_name, password):
         with open(file_name + '.hostage', "wb") as file:
             file.write(encrypted_data)
         print(key)
+
+def decrypt_file(file_name, password):
+    key = derive_key(password)
+    f = Fernet(key)
+
+    file_dir = os.path.dirname(file_name)
+    file_segments = os.path.basename(file_name).replace('.hostage','').split('.')
+    dec_file_name = '.'.join(file_segments[:-1] + ['freed'] + [file_segments[-1]])
+
+    dec_file_name = os.path.join(file_dir, dec_file_name)
+
+    with open(file_name, "rb") as file:
+        data = file.read()
+        decrypted_data = f.decrypt(data)
+        with open(dec_file_name, "wb") as file:
+            file.write(decrypted_data)
