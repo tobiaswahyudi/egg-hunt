@@ -1,0 +1,2 @@
+# Voluntary Ransomware
+
